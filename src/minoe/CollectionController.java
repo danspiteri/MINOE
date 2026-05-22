@@ -3,12 +3,15 @@ package minoe;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Vector;
 import javax.swing.JOptionPane;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.index.CorruptIndexException;
 import org.apache.lucene.store.LockObtainFailedException;
@@ -234,7 +237,9 @@ public class CollectionController {
             if(file.isDirectory()){
                 copyFilesIntoCollection(file, paths, statusFrame, overwrite); // recursive
             } else{
-                File toFile = new File(path + file.getName());
+                boolean isPdf = file.getName().endsWith(".pdf");
+                String destName = isPdf ? file.getName() + ".text" : file.getName();
+                File toFile = new File(path + destName);
                 try {
                     if((debug) && isValidFileType(file)){
                         // debugging
@@ -242,15 +247,20 @@ public class CollectionController {
                     } else if(isValidFileType(file)){
                         boolean file_exists = toFile.exists();
                         if(file_exists == false || (file_exists && overwrite)){
-                            // copy and re-index document
-                            copyFile(file, toFile);
-                            statusFrame.setProgressBar("Copying " + file.getName(), 0);
+                            if(isPdf){
+                                // convert PDF to plain text and save as <name>.pdf.text
+                                convertPdfToText(file, toFile);
+                                statusFrame.setProgressBar("Converting " + file.getName(), 0);
+                            } else {
+                                copyFile(file, toFile);
+                                statusFrame.setProgressBar("Copying " + file.getName(), 0);
+                            }
                             this.colFilePaths.put(toFile.getName(), toFile.getPath());
                         } else {
                             // skip file
                             statusFrame.setProgressBar("Skipping " + file.getName(), 0);
                         }
-                        
+
                     }
                 } catch (IOException ex) {
                     this.copyErrors = true;
@@ -268,10 +278,12 @@ public class CollectionController {
      * @return
      */
     public boolean isValidFileType(File file){
-        // only support .txt files at the moment.
-        if(file.getName().endsWith(".txt") &&
-                !file.getName().equalsIgnoreCase(this.userInfoFileCSV.getName()) &&
-                !file.getName().equalsIgnoreCase(this.userInfoFileTXT.getName())){
+        String name = file.getName();
+        if(name.endsWith(".txt") &&
+                !name.equalsIgnoreCase(this.userInfoFileCSV.getName()) &&
+                !name.equalsIgnoreCase(this.userInfoFileTXT.getName())){
+            return true;
+        } else if(name.endsWith(".pdf")){
             return true;
         } else{
             return false;
@@ -303,6 +315,30 @@ public class CollectionController {
           if(destination != null) {
            destination.close();
           }
+        }
+    }
+
+    /**
+     * Extracts plain text from a PDF file using PDFBox and writes it to destFile.
+     * The destination file will use the original PDF name with ".text" appended
+     * (e.g. "report.pdf" becomes "report.pdf.text") so its PDF origin is clear.
+     * @param sourceFile  the source PDF file
+     * @param destFile    the destination .pdf.text file to write
+     * @throws IOException
+     */
+    public void convertPdfToText(File sourceFile, File destFile) throws IOException {
+        PDDocument document = PDDocument.load(sourceFile);
+        try {
+            PDFTextStripper stripper = new PDFTextStripper();
+            String text = stripper.getText(document);
+            FileWriter writer = new FileWriter(destFile);
+            try {
+                writer.write(text);
+            } finally {
+                writer.close();
+            }
+        } finally {
+            document.close();
         }
     }
 

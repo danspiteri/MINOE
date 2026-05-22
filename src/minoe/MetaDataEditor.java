@@ -34,6 +34,7 @@ public class MetaDataEditor extends javax.swing.JInternalFrame {
     Globals globals;
     Vector<String> includedFiles = new Vector<String>(); // files that have meta data, populated on loading the editor.
     Vector<String> missingFiles = new Vector<String>(); // files that do not have meta data.
+    private javax.swing.JButton deleteAllButton;
 
 
     /** Creates new form MetaDataEditor */
@@ -48,6 +49,20 @@ public class MetaDataEditor extends javax.swing.JInternalFrame {
 
         this.jTable.getTableHeader().setReorderingAllowed(false);
         this.jTable.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+
+        // Add "Delete All" button to the toolbar (outside generated code).
+        deleteAllButton = new javax.swing.JButton("Delete All");
+        deleteAllButton.setFont(new java.awt.Font("Arial", 0, 11));
+        deleteAllButton.setMaximumSize(new java.awt.Dimension(90, 23));
+        deleteAllButton.setMinimumSize(new java.awt.Dimension(90, 23));
+        deleteAllButton.setPreferredSize(new java.awt.Dimension(90, 23));
+        deleteAllButton.setForeground(new java.awt.Color(180, 0, 0));
+        deleteAllButton.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                deleteAllMetaData();
+            }
+        });
+        rightPanel.add(deleteAllButton);
 
         this.loadTableModel(null);
     }
@@ -536,6 +551,52 @@ public class MetaDataEditor extends javax.swing.JInternalFrame {
     private void importButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_importButtonActionPerformed
        showFileChooser();
     }//GEN-LAST:event_importButtonActionPerformed
+
+    /**
+     * Deletes all rows from the meta data table and saves the empty state
+     * (header row only) to the meta data file immediately.
+     */
+    public void deleteAllMetaData() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "This will permanently delete ALL meta data entries and save immediately.\n" +
+                "This action cannot be undone.\n\nAre you sure?",
+                "Delete All Meta Data?",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (confirm != 0) {
+            return;
+        }
+
+        // Clear all rows from the table model.
+        while (this.tableModel.getRowCount() > 0) {
+            this.tableModel.removeRow(0);
+        }
+        this.duplicateTable.clear();
+
+        // Write just the column header row to the file.
+        Vector<String> columnTitles = new Vector<String>();
+        for (int i = 1; i < this.tableModel.getColumnCount(); i++) {
+            columnTitles.add(this.tableModel.getColumnName(i));
+        }
+        Vector<Vector> outData = new Vector<Vector>();
+        outData.add(columnTitles);
+
+        try {
+            this.mdc.writeToMetaDataFile(outData, this.metaDataFile);
+            this.mdc.loadDataFile(this.metaDataFile);
+            globals.setMetaDataErrorFlag(true);
+            globals.getWorkspace().disableSearchButtons();
+            JOptionPane.showMessageDialog(this, "All meta data has been deleted.");
+        } catch (FileNotFoundException ex) {
+            JOptionPane.showMessageDialog(this, "Could not reload meta data: " + ex.toString());
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Error saving meta data file: " + ex.toString());
+        }
+
+        hideErrorLabel();
+        revalidate();
+        repaint();
+    }
 
     private void formInternalFrameClosing(javax.swing.event.InternalFrameEvent evt) {//GEN-FIRST:event_formInternalFrameClosing
         closeWindow();

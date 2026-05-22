@@ -227,6 +227,9 @@ public class MetaDataController {
         Vector<String> uniqueTitles = new Vector<String>();
 
         int rows = data.size();
+        if (rows == 0) {
+            return new Vector<Vector>();
+        }
         int cols = data.get(0).size();
         Vector<Vector> duplicateTable = new Vector<Vector>(rows);
 

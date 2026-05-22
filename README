@@ -1,6 +1,78 @@
-This is the git repository for the MINOE Java desktop software package.
+MINOE is a Java desktop application for importing and analysing document
+collections. It lets you import plain text and PDF documents, build a
+searchable index, and run term-proximity and co-occurrence analyses across
+the collection.
 
-See http://minoe.stanford.edu for more information.
+More information: http://minoe.stanford.edu
+Maintained by: Dan Spiteri <danspiteri@gmail.com>
 
-Maintained by Dan Spiteri
-danspiteri@gmail.com
+
+REQUIREMENTS
+------------
+- Java 11 or later (Java 21 recommended)
+- All required libraries are bundled in MINOE_HEAD/lib/
+
+
+RUNNING THE APPLICATION
+-----------------------
+From the MINOE_HEAD/ directory:
+
+  macOS / Linux:
+    ./MINOE.sh
+
+  Windows:
+    MINOE.bat
+
+The application requires at least 128 MB of heap and is configured to use
+up to 512 MB by default.
+
+
+IMPORTING DOCUMENTS
+-------------------
+Click "Import Documents" in the toolbar and select a folder containing
+your documents, or click directly on an individual file.
+
+Supported file types:
+  .txt   Plain text — imported as-is
+  .pdf   PDF documents — text is extracted automatically using Apache PDFBox
+         and saved alongside the collection as <filename>.pdf.text
+
+After import, documents are indexed using Apache Lucene and become
+available for searching and analysis.
+
+
+BUILDING FROM SOURCE
+--------------------
+All source files are in src/minoe/. Compile with javac, placing all JARs
+from MINOE_HEAD/lib/ on the classpath:
+
+  javac -cp "MINOE_HEAD/lib/*" -d /tmp/build src/minoe/*.java
+
+To rebuild MINOE.jar after compiling, extract the existing JAR, replace
+the class files, and repack with the manifest preserved.
+
+
+DEPENDENCIES (MINOE_HEAD/lib/)
+-------------------------------
+  lucene-core-2.4.1.jar       Full-text indexing and search (Apache Lucene)
+  pdfbox-2.0.29.jar           PDF text extraction (Apache PDFBox)
+  fontbox-2.0.29.jar          PDFBox font support
+  commons-logging-1.2.jar     Logging (PDFBox dependency)
+  poi-3.9.jar                 Excel export (Apache POI)
+  opencsv-1.8.jar             CSV parsing
+  jfreechart-1.0.11.jar       Chart rendering
+  jcommon-1.0.14.jar          JFreeChart dependency
+  org-netbeans-api-visual.jar NetBeans Visual Library (graph display)
+  org-openide-util.jar        NetBeans utility library
+  swing-layout-1.0.3.jar      Swing layout extensions
+  AbsoluteLayout.jar          Absolute layout manager
+
+
+RELEASE NOTES
+-------------
+1.02  Added term document matrix export. Fixed UTF-8 encoding for file
+      viewing.
+
+1.01  Fixed flicker in the graphing module. Minor bug fixes.
+
+1.00  Initial release.

@@ -1,1 +1,1 @@
-java -Xms128m -Xmx512m -jar MINOE.jar Main
+java -Xms128m -Xmx512m -Djava.util.logging.config.file=logging.properties -jar MINOE.jar Main

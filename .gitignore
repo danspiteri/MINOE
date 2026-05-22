@@ -1,0 +1,5 @@
+# Claude Code settings
+.claude/
+
+# macOS metadata
+.DS_Store

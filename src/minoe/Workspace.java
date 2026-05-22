@@ -78,7 +78,7 @@ public class Workspace extends javax.swing.JFrame {
       printbuttonicon = new ImageIcon(baseLocation + "/resources/graphics/printer.png", "Print");
       
       globals.setParentOwner(desktopPane);
-      initComponents();  
+      initComponents();
 
       gapButton = new MyButton("Gap Analysis", greenbuttonicon);
       gapButton.addActionListener(new java.awt.event.ActionListener() {
@@ -170,6 +170,13 @@ public class Workspace extends javax.swing.JFrame {
       this.menuBar1.add(helpButton);
       this.menuBar1.add(aboutButton);
       this.menuBar1.add(exitButton);
+
+      // Clear the hard-coded narrow preferred size so the menu bar measures
+      // from its actual button content, then re-pack so the frame adopts the
+      // correct minimum width before being maximised.
+      menuBar1.setPreferredSize(null);
+      menuBar1.setMinimumSize(null);
+      this.pack();
 
       this.setExtendedState(JFrame.MAXIMIZED_BOTH);
 
@@ -291,20 +298,18 @@ public class Workspace extends javax.swing.JFrame {
     public void showFileChooser(){
        JFileChooser chooser = new JFileChooser();
         try{
-            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            chooser.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
+            chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
+                    "Documents and folders (*.txt, *.pdf)", "txt", "pdf"));
             int returnvalue = chooser.showDialog(this, "Import");
             if (returnvalue == JFileChooser.APPROVE_OPTION) {
-                File file = chooser.getSelectedFile();
-                if(file.isDirectory() == false){
-                    JOptionPane.showMessageDialog(this, "Please choose a folder/directory." , "Error Opening Folder", JOptionPane.ERROR_MESSAGE);
-                    showFileChooser();
-                } else{
-                    // Proceed to import wizard
-                    ImportWizard importWizard = new ImportWizard(file, this.globals);
-                    this.add(importWizard);
-                    importWizard.setSelected(true);
-                    importWizard.show();
-                }
+                File selected = chooser.getSelectedFile();
+                // If the user picked an individual file, import from its containing folder.
+                File importFolder = selected.isDirectory() ? selected : selected.getParentFile();
+                ImportWizard importWizard = new ImportWizard(importFolder, this.globals);
+                this.add(importWizard);
+                importWizard.setSelected(true);
+                importWizard.show();
             }
         } catch(Exception e){
             JOptionPane.showMessageDialog(this, e.toString(), "Error opening file/folder: " + e.toString(), JOptionPane.ERROR_MESSAGE);
